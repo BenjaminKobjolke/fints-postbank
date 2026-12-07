@@ -84,6 +84,29 @@ transaction is re-posted to the API. The API still rejects duplicates with
 HTTP 409, so this is safe to use when local state has drifted from the
 server. Only valid in combination with `--update-api`.
 
+## Failure Alerts (XMPP)
+
+When the FinTS session fails in XMPP mode (e.g. the bank password changed),
+the bot sends one chat message to `XMPP_DEFAULT_RECEIVER`:
+
+```
+FinTS update failed for account 'xida': Could not find system_id
+If the bank password changed, update FINTS_PASSWORD in the account .env file.
+```
+
+- At most **one alert per account per calendar day**, so scheduled runs do
+  not spam the chat.
+- **Editing the account `.env` file re-arms the alert** for the same day: if
+  you set a new password and the next run still fails, you are told again.
+  Any edit of the file counts, not only the password.
+- The last alert date is kept in `.fints_error_notified.<account>` (project
+  root, git-ignored). Delete it to force an alert on the next failure.
+- If sending the alert fails, the error is printed and the run still exits
+  with code `1`.
+- Telegram mode does not send failure alerts.
+
+Logic: `claim_daily_error_notice()` in `src/fintts_postbank/config/settings.py`.
+
 ## Exit Codes
 
 - `0` — sync completed (with or without new transactions)
@@ -95,6 +118,10 @@ server. Only valid in combination with `--update-api`.
 - **"TELEGRAM_TARGET_USER_ID not set"** — Telegram mode requires this so the
   bot knows where to send TAN prompts.
 - **"API authentication failed"** — verify `API_EMAIL` / `API_PASSWORD`.
+- **"Could not find system_id"** — the bank rejected the login during the
+  first sync, usually because `FINTS_PASSWORD` is wrong or the password was
+  changed. Update it in the account `.env` file. Fix it soon: every scheduled
+  run retries the login, and the bank may lock the access after repeated failures.
 - **"Account with IBAN ... not found"** — the IBAN in `.env` doesn't match
   any SEPA account returned by the bank. Use `--list-accounts` to see what's
   available.
