@@ -19,6 +19,7 @@ except ImportError:
 from fintts_postbank.client import create_and_bootstrap_client
 from fintts_postbank.config import (
     IBAN,
+    claim_daily_error_notice,
     discover_accounts,
     get_api_settings,
     get_bot_mode,
@@ -640,6 +641,18 @@ async def _run_xmpp_update_api_async(
 
             print(f"Session thread error: {e}")
             traceback.print_exc()
+            account_name = account.name if account is not None else None
+            env_path = account.env_path if account is not None else None
+            try:
+                if claim_daily_error_notice(account_name, env_path):
+                    adapter.output(
+                        f"FinTS update failed for account "
+                        f"'{account_name or 'default'}': {e}\n"
+                        "If the bank password changed, update FINTS_PASSWORD "
+                        "in the account .env file."
+                    )
+            except Exception as notify_error:
+                print(f"Could not send error notice: {notify_error}")
             result_container.append(1)
         finally:
             session_complete.set()

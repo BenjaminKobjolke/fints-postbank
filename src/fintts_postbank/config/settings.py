@@ -532,6 +532,33 @@ def _get_session_path(account_name: str | None = None) -> Path:
     return project_root / ".fints_session"
 
 
+def claim_daily_error_notice(
+    account_name: str | None = None, env_path: Path | None = None
+) -> bool:
+    """Return True at most once per calendar day per account (marks the day as used).
+
+    An edit of the account .env file (e.g. new password) re-allows a notice
+    on the same day.
+
+    Args:
+        account_name: Optional account name for per-account marker files.
+        env_path: Optional account .env file; defaults to the project .env.
+    """
+    project_root = _get_project_root()
+    suffix = f".{account_name}" if account_name and account_name != "default" else ""
+    path = project_root / f".fints_error_notified{suffix}"
+    env_file = env_path or project_root / ".env"
+    today = date.today().isoformat()
+    if (
+        path.exists()
+        and path.read_text(encoding="utf-8").strip() == today
+        and not (env_file.exists() and env_file.stat().st_mtime > path.stat().st_mtime)
+    ):
+        return False
+    path.write_text(today, encoding="utf-8")
+    return True
+
+
 def save_client_state(data: bytes, account_name: str | None = None) -> None:
     """Save client state to file for session reuse.
 
