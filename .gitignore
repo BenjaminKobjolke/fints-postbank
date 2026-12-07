@@ -8,6 +8,7 @@
 # Session and database files
 .fints_session
 .fints_session.*
+.fints_error_notified*
 .fints_transactions.db
 
 # Python
