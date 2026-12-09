@@ -10,7 +10,11 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fintts_postbank.client import create_and_bootstrap_client
+from fintts_postbank.client import (
+    AUTH_ERRORS,
+    create_and_bootstrap_client,
+    lock_shared_login,
+)
 from fintts_postbank.config import (
     IBAN,
     discover_accounts,
@@ -396,6 +400,10 @@ def _run_fints_session(
 
     except (TelegramAdapterTimeoutError, XmppAdapterTimeoutError):
         print("[BOT-MODE] Session timed out waiting for TAN confirmation.")
+        return 1
+    except AUTH_ERRORS as e:
+        lock_shared_login(account, e)
+        print(f"[BOT-MODE] Bank rejected login, shared login lock written: {e}")
         return 1
     except Exception as e:
         print(f"[BOT-MODE] Error during FinTS session: {e}")

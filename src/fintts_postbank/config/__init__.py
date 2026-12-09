@@ -23,8 +23,11 @@ from .settings import (
     get_telegram_settings,
     get_xmpp_settings,
     load_client_state,
+    read_shared_login_lock,
     save_client_state,
     save_tan_preferences,
+    shared_login_lock_path,
+    write_shared_login_lock,
 )
 
 # Load .env and get IBAN (with fallback to default from constants)
@@ -53,7 +56,10 @@ __all__ = [
     "get_telegram_settings",
     "get_xmpp_settings",
     "load_client_state",
+    "read_shared_login_lock",
     "save_client_state",
     "save_tan_preferences",
     "select_account",
+    "shared_login_lock_path",
+    "write_shared_login_lock",
 ]

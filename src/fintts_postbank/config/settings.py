@@ -1,10 +1,11 @@
 """Environment-based settings for FinTS authentication."""
 
+import json
 import logging
 import os
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from dotenv import dotenv_values, load_dotenv
@@ -557,6 +558,50 @@ def claim_daily_error_notice(
         return False
     path.write_text(today, encoding="utf-8")
     return True
+
+
+def shared_login_lock_path(env_path: Path | None = None) -> Path | None:
+    """Path of the login lock shared with banking-postbank-cli, or None if not configured.
+
+    Args:
+        env_path: Optional account .env file; falls back to the project .env / environment.
+    """
+    value = _get_value("SHARED_LOGIN_LOCK", _load_env(env_path))
+    return Path(value) if value else None
+
+
+def read_shared_login_lock(env_path: Path | None = None) -> dict[str, str] | None:
+    """Return the shared login lock if it exists, else None.
+
+    Same JSON format as banking-postbank-cli's login_lock.json.
+    """
+    path = shared_login_lock_path(env_path)
+    if path is None or not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}  # a damaged lock must never unlock the run
+    if not isinstance(data, dict):
+        data = {}
+    return {k: str(data.get(k, "")) for k in ("account", "reason", "time")}
+
+
+def write_shared_login_lock(
+    account: str | None, reason: str, env_path: Path | None = None
+) -> None:
+    """Write the shared login lock so both tools stop logging in until a person deletes it."""
+    path = shared_login_lock_path(env_path)
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = {
+        "account": account or "default",
+        "reason": reason,
+        "time": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+    }
+    path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    logger.error("Wrote shared login lock %s: %s", path, reason)
 
 
 def save_client_state(data: bytes, account_name: str | None = None) -> None:

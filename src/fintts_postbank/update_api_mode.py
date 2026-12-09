@@ -16,7 +16,11 @@ try:
 except ImportError:
     SharedApiSettings = None  # type: ignore[assignment, misc]
     ErpApiClient = None  # type: ignore[assignment, misc]
-from fintts_postbank.client import create_and_bootstrap_client
+from fintts_postbank.client import (
+    AUTH_ERRORS,
+    create_and_bootstrap_client,
+    lock_shared_login,
+)
 from fintts_postbank.config import (
     IBAN,
     claim_daily_error_notice,
@@ -468,6 +472,10 @@ def _run_fints_session(
 
     except (TelegramAdapterTimeoutError, XmppAdapterTimeoutError):
         print("[API-MODE] Session timed out waiting for TAN confirmation.")
+        return 1
+    except AUTH_ERRORS as e:
+        lock_shared_login(account, e)
+        print(f"[API-MODE] Bank rejected login, shared login lock written: {e}")
         return 1
     except Exception as e:
         print(f"[API-MODE] Error during FinTS session: {e}")

@@ -96,6 +96,21 @@ fints-postbank --update-api --account sparkasse
 ```
 
 Each account gets its own session file (`.fints_session.<name>`) and TAN preferences are saved back to the respective `.env.<name>` file.
+The session file is written right after connecting, so the bank keeps recognising the client (same system ID) even when a run fails later. Without it, every run looks like a new device to Postbank.
+
+### Shared Login Lock
+
+Set `SHARED_LOGIN_LOCK` (in `.env` or each `.env.<name>`) to the `login_lock.json` path of banking-postbank-cli, e.g.
+
+```
+SHARED_LOGIN_LOCK=D:\GIT\BenjaminKobjolke\banking-postbank-cli\login_lock.json
+```
+
+- If the file exists, fints-postbank does not log in (same as the CLI).
+- If the bank rejects the PIN or locks access, fints-postbank writes the file, so the CLI stops too.
+- Log in manually, then delete the file to resume both tools.
+
+Details: [docs/LOGIN_LOCK.md](docs/LOGIN_LOCK.md).
 
 ## Bot Modes
 

@@ -28,7 +28,9 @@ If the saved mechanism or medium is no longer available, the application falls b
 
 ## 2. `.fints_session` &mdash; Client State
 
-At the end of every successful session, `run_session()` in `src/fintts_postbank/client.py` calls `client.deconstruct()` to serialize the FinTS client state and writes the raw bytes to `.fints_session` via `save_client_state()`.
+`create_and_bootstrap_client()` in `src/fintts_postbank/client.py` calls `client.deconstruct()` to serialize the FinTS client state, and `save_client_state()` writes the raw bytes to `.fints_session`. This happens right after the TAN bootstrap, before the main session starts, so the state is kept even if the run fails later. Successful sessions save it again at the end.
+
+The saved state holds the bank-assigned **system ID**. Without it, every run registers a new system ID, and the bank sees a new device each time. When this happens every few hours, Postbank may block the access and force a password change. See also [LOGIN_LOCK.md](LOGIN_LOCK.md).
 
 On the next startup, `create_client()` reads this file with `load_client_state()` and passes the bytes as the `from_data` parameter to `FinTS3PinTanClient`. This lets the library skip parts of the FinTS dialog initialization, which can reduce the number of TAN challenges required by the bank.
 
