@@ -59,6 +59,11 @@ def setup_logging(account_name: str | None = None) -> None:
 
     root_logger.addHandler(file_handler)
 
+    # python-fints logs bank return codes (e.g. 9xxx PIN/lock errors) here
+    fints_logger = logging.getLogger("fints")
+    fints_logger.setLevel(logging.INFO)
+    fints_logger.addHandler(file_handler)
+
     _CONFIGURED = True
     root_logger.info("Logging initialized for account: %s", name)
     root_logger.info("Log directory: %s", _LOG_DIR)
