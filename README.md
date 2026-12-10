@@ -109,6 +109,7 @@ SHARED_LOGIN_LOCK=D:\GIT\BenjaminKobjolke\banking-postbank-cli\login_lock.json
 - If the file exists, fints-postbank does not log in (same as the CLI).
 - If the bank rejects the PIN or locks access, fints-postbank writes the file, so the CLI stops too.
 - Log in manually, then delete the file to resume both tools.
+- To stop only the refused login instead of all accounts, give each bank login its own lock file.
 
 Details: [docs/LOGIN_LOCK.md](docs/LOGIN_LOCK.md).
 

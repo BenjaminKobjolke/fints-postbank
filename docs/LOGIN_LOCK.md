@@ -25,12 +25,18 @@ The lock is one JSON file. Both tools read and write it in the same format:
 - **fints-postbank writes the file when the bank refuses the login:**
   - `FinTSClientPINError` (wrong PIN) or `FinTSClientTemporaryAuthError` (access locked);
   - a python-fints `ValueError` whose text contains bank code `9040`, `9910`, `9930`, `9931`,
-    `9942` or `3938`. Example: `Could not find system_id (... 9040 Anmeldung fehlgeschlagen.)`.
+    `9942` or `3938`. Examples: `Could not find system_id (... 9040 Anmeldung fehlgeschlagen.)`
+    (first login, no session file) and `Could not fetch TAN mechanisms (... 9040 ...)` (login
+    with a saved session).
 - Other errors do **not** write the lock. This includes `9800 Dialoginitialisierung abgebrochen`
   on its own, network errors and API errors.
 - **Only a person removes the lock.** No run deletes it.
 - A damaged or empty lock file still counts as locked.
-- The lock is global: one refused account stops every account in both tools.
+- A refused login is tried once per run. The run keeps the session file and does not log in a
+  second time.
+- Every account that points at the same lock file stops together. With one shared file, one
+  refused account stops every account in both tools. With one file per bank login, only that
+  login stops; see [One Lock File per Bank Login](#one-lock-file-per-bank-login).
 
 The daily failure alert (see [API_MODE.md](API_MODE.md#failure-alerts-xmpp)) still fires as before.
 
@@ -44,6 +50,43 @@ SHARED_LOGIN_LOCK=D:\GIT\BenjaminKobjolke\banking-postbank-cli\login_lock.json
 
 Point it at the CLI's `login_lock.json`, the file next to its `settings.json`. If
 `SHARED_LOGIN_LOCK` is not set, the feature is off.
+
+### One Lock File per Bank Login
+
+The setting is read from each account file, so each bank login can have its own lock file. This
+is the setup in use since 2026-12-10:
+
+| Account file | Lock file |
+|--------------|-----------|
+| `.env.kobjolke` | `login_lock.kobjolke.json` |
+| `.env.nr` | `login_lock.nr.json` |
+| `.env.xida`, `.env.xida_erp_localhost`, `.env.xida_forecast_api` | `login_lock.xida.json` |
+
+```
+SHARED_LOGIN_LOCK=D:\GIT\BenjaminKobjolke\fints-postbank\login_lock.xida.json
+```
+
+- Use one file per **bank login** (`FINTS_USERNAME`), not per account file. The three xida files
+  use the same login, so they share one lock.
+- A refused login then stops only itself; the other logins keep running.
+- These files are not the file banking-postbank-cli reads, so the two tools do not stop each
+  other in this setup.
+- `login_lock.*.json` is in `.gitignore`.
+
+## Two Logins of One Person (xida and nr)
+
+xida and nr are two Postbank logins with the same BestSign devices. Observed on 2026-12-10: each
+time the forgot-password flow ("Zugangsdaten vergessen") set a new password for one login, the
+other login was refused 1-2 minutes later with `9040 Anmeldung fehlgeschlagen`, on the website
+too. The private login (kobjolke, own BestSign devices) was never affected. The cause at the bank
+is not confirmed.
+
+- Do not use the forgot-password flow for one login while the other one works. It breaks the
+  other one.
+- If one login is refused, leave its lock file in place and clarify with Postbank how both
+  logins can hold a valid password at the same time.
+- The BestSign device cannot replace the password. FinTS PIN/TAN needs the password in every
+  message, and the bank checks it before it asks for a TAN.
 
 ## Unlocking
 
