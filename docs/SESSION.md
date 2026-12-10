@@ -32,6 +32,12 @@ If the saved mechanism or medium is no longer available, the application falls b
 
 The saved state holds the bank-assigned **system ID**. Without it, every run registers a new system ID, and the bank sees a new device each time. When this happens every few hours, Postbank may block the access and force a password change. See also [LOGIN_LOCK.md](LOGIN_LOCK.md).
 
+The saved state does not hold the list of **allowed TAN mechanisms**, so every run asks the bank for it. `interactive_cli_bootstrap()` in `src/fintts_postbank/tan.py` clears the selected mechanism and calls `fetch_tan_mechanisms()`. python-fints then opens a one-step dialog with the saved system ID. Without the clearing step python-fints opens no dialog, the client reports no TAN mechanism, the session counts as stale, and the run deletes it and registers a new system ID.
+
+Every run therefore opens three dialogs with the same system ID: the one-step dialog, the TAN media query, and the main session.
+
+If the bank refuses the login in the one-step dialog (for example `9040 Anmeldung fehlgeschlagen`), python-fints raises `Could not fetch TAN mechanisms (bank: ...)`. The run stops there: it keeps the session file and does not log in a second time.
+
 On the next startup, `create_client()` reads this file with `load_client_state()` and passes the bytes as the `from_data` parameter to `FinTS3PinTanClient`. This lets the library skip parts of the FinTS dialog initialization, which can reduce the number of TAN challenges required by the bank.
 
 The session file is managed by three functions in `src/fintts_postbank/config/settings.py`:
@@ -57,7 +63,31 @@ Used exclusively in `--update-api` mode to prevent duplicate submissions to the 
 | Transaction cache | Delete `.fints_transactions.db` |
 | Everything | Delete all three; keep the remaining `.env` variables (credentials, bot config, etc.) |
 
-After deleting `.fints_session`, the next run will perform a full FinTS handshake and may require a new TAN.
+After deleting `.fints_session`, the next run will perform a full FinTS handshake and may require a new TAN. It also registers a new system ID, so the bank sees a new device. Do not delete the file as a routine step.
+
+## Checking That the Session Is Reused
+
+Look at `logs/<account>/fints.log` after a run.
+
+A reused session logs:
+
+```
+Loaded client state from ...\.fints_session.<account>
+Fetching TAN mechanisms from bank
+Bootstrap completed successfully
+```
+
+A dialog start that the bank refuses is logged as `[ERROR] fints.client: Dialog response: 9xxx - ...`.
+
+A discarded session logs:
+
+```
+Bootstrap failed: No TAN mechanisms available
+Stale session detected, clearing and retrying
+No client state at ...\.fints_session.<account>
+```
+
+The second form means the run registered a new system ID. If it appears on every run, the session file is not usable. A `9040 Anmeldung fehlgeschlagen` is a different problem: the bank refused the password; see [LOGIN_LOCK.md](LOGIN_LOCK.md).
 
 ## Multi-Account Mode
 
@@ -89,6 +119,8 @@ Each account gets its own session file:
 | `default` (plain `.env`) | `.fints_session` |
 | `postbank` (`.env.postbank`) | `.fints_session.postbank` |
 | `sparkasse` (`.env.sparkasse`) | `.fints_session.sparkasse` |
+
+Each account therefore keeps its own system ID. The bank assigns a system ID to one login (`FINTS_USERNAME`), so accounts with different logins cannot share one. An account reuses its own system ID on every run.
 
 TAN preferences are saved back to the respective `.env.<name>` file.
 

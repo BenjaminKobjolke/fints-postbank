@@ -124,6 +124,8 @@ Logic: `claim_daily_error_notice()` in `src/fintts_postbank/config/settings.py`.
   run retries the login, and the bank may lock the access after repeated failures.
   If `SHARED_LOGIN_LOCK` is set, a refused login (e.g. `9040`) writes the lock
   file and later runs stop; see [LOGIN_LOCK.md](LOGIN_LOCK.md).
+- **"Could not fetch TAN mechanisms"** — the same refusal, on a run that used
+  a saved session. The run stops after one login attempt and keeps the session file.
 - **"Postbank login is locked since ..."** — the shared login lock exists.
   Fix the login, then delete the lock file; see [LOGIN_LOCK.md](LOGIN_LOCK.md#unlocking).
 - **"Account with IBAN ... not found"** — the IBAN in `.env` doesn't match

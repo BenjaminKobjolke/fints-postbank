@@ -113,3 +113,12 @@ def test_other_value_error_does_not_lock(tmp_path, monkeypatch):
         client_module.create_and_bootstrap_client(account=_account(env))
 
     assert not lock_path.exists()
+
+
+def test_refused_login_with_saved_system_id_counts_as_auth_failure():
+    error = ValueError(
+        "Could not fetch TAN mechanisms "
+        "(bank: 9800 Dialoginitialisierung abgebrochen.; 9040 Anmeldung fehlgeschlagen.)"
+    )
+
+    assert client_module.is_auth_failure(error)

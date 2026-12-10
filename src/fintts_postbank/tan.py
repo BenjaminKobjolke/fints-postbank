@@ -63,6 +63,9 @@ def _try_use_saved_preferences(
 
     if (needs_medium or supported_media > 0) and settings.tan_medium:
         media = client.get_tan_media()
+        if media is None:
+            # No HITAB in the reply: the bank refused the dialog (codes are in fints.log)
+            raise RuntimeError("Bank sent no TAN media list; see the bank codes in the log")
         available_names = [
             getattr(m, "tan_medium_name", str(m)) for m in media[1]
         ]
@@ -188,9 +191,14 @@ def interactive_cli_bootstrap(
     logger.info("Interactive CLI bootstrap for account=%s, force_tan=%s", acct_name, force_tan_selection)
 
     # Fetch TAN mechanisms from bank if not already cached
-    if not client.get_tan_mechanisms():
-        logger.info("No cached mechanisms, fetching from bank")
-        client.fetch_tan_mechanisms()
+    # Always ask the bank, also with a restored session: the saved state has no allowed list.
+    # Clearing the mechanism makes python-fints ask with the saved system_id instead of
+    # opening no dialog at all.
+    logger.info("Fetching TAN mechanisms from bank")
+    client.set_tan_mechanism(None)
+    # A session file saved with the allowed list makes the one-step dialog crash (KeyError '999')
+    client.allowed_security_functions = []
+    client.fetch_tan_mechanisms()
 
     mechanisms = client.get_tan_mechanisms()
     logger.info("Available TAN mechanisms: %s", {k: getattr(v, "name", str(v)) for k, v in mechanisms.items()})
