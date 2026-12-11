@@ -21,9 +21,14 @@ The lock is one JSON file. Both tools read and write it in the same format:
 ```
 
 - **While the file exists, neither tool logs in.** fints-postbank raises
-  `RuntimeError: Postbank login is locked since ...` before it connects to the bank.
+  `LoginLockedError: Postbank login is locked since ...` before it connects to the bank.
+  The command line prints only that message (no traceback) and exits with code 1. A refused
+  login prints `Login refused by the bank: ...` the same way.
 - **fints-postbank writes the file when the bank refuses the login:**
-  - `FinTSClientPINError` (wrong PIN) or `FinTSClientTemporaryAuthError` (access locked);
+  - `FinTSClientPINError` (wrong PIN) or `FinTSClientTemporaryAuthError` (access locked).
+    The python-fints fork raises `FinTSClientPINError` for `9040 Anmeldung fehlgeschlagen` in
+    every dialog, also before the TAN media are fetched, and blocks the PIN for the rest of
+    the run;
   - a python-fints `ValueError` whose text contains bank code `9040`, `9910`, `9930`, `9931`,
     `9942` or `3938`. Examples: `Could not find system_id (... 9040 Anmeldung fehlgeschlagen.)`
     (first login, no session file) and `Could not fetch TAN mechanisms (... 9040 ...)` (login
