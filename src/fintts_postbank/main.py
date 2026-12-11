@@ -2,7 +2,12 @@
 
 import sys
 
-from fintts_postbank.client import create_and_bootstrap_client, run_session
+from fintts_postbank.client import (
+    LoginLockedError,
+    create_and_bootstrap_client,
+    is_auth_failure,
+    run_session,
+)
 from fintts_postbank.config import AccountConfig, discover_accounts, select_account
 
 
@@ -231,4 +236,15 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        # Login refused or locked is a user problem, not a bug: no traceback
+        if isinstance(e, LoginLockedError):
+            print(f"\n{e}")
+        elif is_auth_failure(e):
+            print(f"\nLogin refused by the bank: {e}")
+            print("Further logins are locked now. Check the credentials; see docs/LOGIN_LOCK.md.")
+        else:
+            raise
+        sys.exit(1)

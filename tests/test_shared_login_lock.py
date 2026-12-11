@@ -65,7 +65,7 @@ def test_bootstrap_refuses_when_locked(tmp_path, monkeypatch):
         raise AssertionError("must not create a client while locked")
 
     monkeypatch.setattr(client_module, "create_client", no_client)
-    with pytest.raises(RuntimeError, match="locked"):
+    with pytest.raises(client_module.LoginLockedError, match="locked"):
         client_module.create_and_bootstrap_client(account=_account(env))
 
 
