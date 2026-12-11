@@ -58,4 +58,3 @@ echo.
 echo Updated packages are now in uv.lock
 echo Remember to commit uv.lock if everything works correctly
 echo.
-pause

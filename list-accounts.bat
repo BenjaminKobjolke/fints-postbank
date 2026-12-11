@@ -30,4 +30,3 @@ echo Fetching SEPA accounts from bank...
 echo.
 uv run python -m fintts_postbank.main --list-accounts %*
 echo.
-pause

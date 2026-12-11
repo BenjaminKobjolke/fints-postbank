@@ -30,4 +30,3 @@ echo Starting FinTS client...
 echo.
 uv run python -m fintts_postbank.main %*
 echo.
-pause

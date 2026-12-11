@@ -15,4 +15,3 @@ if %ERRORLEVEL% neq 0 (
 
 uv run python -m fintts_postbank.show_session %*
 echo.
-pause

@@ -49,4 +49,3 @@ echo Confirmation prompts and TAN challenges go via Telegram/XMPP.
 echo.
 uv run python -m fintts_postbank.main --process-transfers %*
 echo.
-pause

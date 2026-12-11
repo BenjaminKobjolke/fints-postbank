@@ -30,4 +30,3 @@ echo Fetching TAN mechanisms from bank...
 echo.
 uv run python -m fintts_postbank.main --list-tan %*
 echo.
-pause

@@ -48,4 +48,3 @@ echo TAN challenges will be sent via Telegram.
 echo.
 uv run python -m fintts_postbank.main --update-api %*
 echo.
-pause

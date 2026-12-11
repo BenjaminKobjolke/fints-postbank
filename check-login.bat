@@ -38,5 +38,4 @@ if "%RESULT%"=="0" (
     echo LOGIN FAILED ^(exit code %RESULT%^)
 )
 echo.
-pause
 exit /b %RESULT%

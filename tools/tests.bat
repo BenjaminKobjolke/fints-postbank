@@ -28,4 +28,3 @@ if %ERRORLEVEL% neq 0 (
     echo ========================================
 )
 echo.
-pause

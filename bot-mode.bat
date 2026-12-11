@@ -31,4 +31,3 @@ echo TAN challenges will be sent via your configured bot.
 echo.
 uv run python -m fintts_postbank.main --update-bot %*
 echo.
-pause

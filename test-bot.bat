@@ -30,4 +30,3 @@ echo Sending test message via configured bot...
 echo.
 uv run python -m fintts_postbank.main --test-bot %*
 echo.
-pause
