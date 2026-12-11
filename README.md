@@ -206,6 +206,18 @@ Run: `fints-postbank --list-accounts` or with a specific account: `fints-postban
 
 The currently configured IBAN (from `.env`) is marked with an asterisk (`*`).
 
+## Check Login (check-login.bat)
+
+Logs in to the bank (PIN, TAN if the bank asks) and prints `LOGIN OK` or `LOGIN FAILED`. It runs `--list-accounts`, so the account list is shown too.
+
+Run: `check-login.bat` or `check-login.bat --account postbank`
+
+## Show Session (show-session.bat)
+
+Lists the saved session files (`.fints_session`, `.fints_session.<name>`), lets you choose one, and prints its contents: bank, system ID, BPD version, TAN medium, and the TAN methods the bank offers (`*` marks the selected one). Read-only, no bank contact.
+
+Run: `show-session.bat` or `uv run python -m fintts_postbank.show_session`
+
 ## List TAN Mode (--list-tan)
 
 Connects to the bank via FinTS and displays all available TAN mechanisms and media for the selected account. Useful for verifying or troubleshooting TAN configuration in your `.env` file.
@@ -213,6 +225,8 @@ Connects to the bank via FinTS and displays all available TAN mechanisms and med
 Run: `fints-postbank --list-tan` or `list-tan.bat --account postbank`
 
 The currently configured mechanism and medium (from `.env`) are marked with an asterisk (`*`).
+
+After the listing it asks `Set TAN mechanism/medium in <env file>? [y/N]`. Answer `y` to pick a mechanism and medium; they are written to the account's `.env` file (`FINTS_TAN_MECHANISM`, `FINTS_TAN_MECHANISM_NAME`, `FINTS_TAN_MEDIUM`).
 
 ## API Mode (--update-api)
 
@@ -348,6 +362,8 @@ fintts-postbank/
 ├── start.bat
 ├── bot-mode.bat
 ├── list-accounts.bat
+├── check-login.bat
+├── show-session.bat
 ├── list-tan.bat
 └── tools/tests.bat
 ```
