@@ -104,6 +104,7 @@ If you delete the lock before you fix the login, the next run fails and writes t
 |------|-------|
 | Read / write / path helpers | `read_shared_login_lock()`, `write_shared_login_lock()`, `shared_login_lock_path()` in `src/fintts_postbank/config/settings.py` |
 | Lock check before connecting, lock on bootstrap failure | `create_and_bootstrap_client()` in `src/fintts_postbank/client.py` |
+| Same for `--list-tan` (no bootstrap) | `check_shared_login_lock()` / `lock_shared_login()` in `run_list_tan_mode()`, `src/fintts_postbank/list_tan_mode.py` |
 | Auth-failure detection | `AUTH_ERRORS`, `AUTH_FAILURE_CODES`, `is_auth_failure()` in `src/fintts_postbank/client.py` |
 | Lock on refused login during the main session | `except AUTH_ERRORS` in `src/fintts_postbank/update_api_mode.py` and `update_bot_mode.py` |
 | Tests | `tests/test_shared_login_lock.py` |

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-from fintts_postbank.client import create_client
+from fintts_postbank.client import (
+    check_shared_login_lock,
+    create_client,
+    is_auth_failure,
+    lock_shared_login,
+)
 from fintts_postbank.config import (
-    clear_client_state,
     get_settings,
-    load_client_state,
     save_client_state,
+    save_tan_preferences,
 )
 
 
@@ -37,19 +42,19 @@ def run_list_tan_mode(account_name: str | None = None) -> int:
     settings = get_settings(env_path)
     acct_label = account.name if account is not None else None
 
+    try:
+        check_shared_login_lock(account)
+    except RuntimeError as e:
+        print(f"\n{e}")
+        return 1
+
     # Create client directly (skip bootstrap to avoid TAN selection prompt)
-    had_saved_state = load_client_state(acct_label) is not None
     client = create_client(account=account)
 
     try:
+        # No stale-session retry: a refused login must not lead to a second login,
+        # and dropping the session would register a new system ID.
         mechanisms = _fetch_mechanisms(client)
-
-        # Stale session retry — same pattern as create_and_bootstrap_client
-        if not mechanisms and had_saved_state:
-            print("Stale session detected, retrying with fresh connection...")
-            clear_client_state(acct_label)
-            client = create_client(account=account)
-            mechanisms = _fetch_mechanisms(client)
 
         if not mechanisms:
             print("\nNo TAN mechanisms available.")
@@ -73,6 +78,8 @@ def run_list_tan_mode(account_name: str | None = None) -> int:
             try:
                 media = client.get_tan_media()
             except Exception as e:
+                if is_auth_failure(e):
+                    raise
                 print(f"\nCould not fetch media for {key} ({mech_name}): {e}")
                 continue
 
@@ -82,28 +89,52 @@ def run_list_tan_mode(account_name: str | None = None) -> int:
 
             _print_media(media[1], key, mech_name, settings.tan_medium)
 
+        env_label = env_path.name if env_path is not None else ".env"
+        answer = input(f"\nSet TAN mechanism/medium in {env_label}? [y/N]: ")
+        if answer.strip().lower() == "y":
+            _save_tan_choice(client, mechanisms, env_path)
+
         # Save session state
         save_client_state(client.deconstruct(), acct_label)
 
         print("\nSession saved.")
         return 0
 
-    except ValueError as e:
-        print(f"\nConfiguration error: {e}")
-        return 1
     except Exception as e:
+        if is_auth_failure(e):
+            lock_shared_login(account, e)
+            print(f"\nLogin refused by the bank: {e}")
+            return 1
         print(f"\nError: {e}")
         return 1
 
 
+def _save_tan_choice(
+    client: Any, mechanisms: dict[str, Any], env_path: Path | None
+) -> None:
+    """Let the user pick mechanism and medium, then write them to the .env file."""
+    from fintts_postbank.tan import _select_tan_mechanism, _select_tan_medium
+
+    key, name, mechanism = _select_tan_mechanism(client, mechanisms)
+    needs_medium = getattr(mechanism, "needs_tan_medium", None)
+    supported_media = getattr(mechanism, "supported_media_number", 0)
+    medium = (
+        _select_tan_medium(client) if needs_medium or supported_media > 0 else None
+    )
+    save_tan_preferences(key, name, medium, env_path)
+    print(f"TAN preferences saved to {env_path or '.env'}.")
+
+
 def _fetch_mechanisms(client: Any) -> dict[str, Any]:
-    """Fetch TAN mechanisms, returning empty dict on failure."""
-    try:
-        if not client.get_tan_mechanisms():
-            client.fetch_tan_mechanisms()
-        return client.get_tan_mechanisms()
-    except Exception:
-        return {}
+    """Ask the bank for the TAN mechanisms, the same way interactive_cli_bootstrap does.
+
+    Clearing the selected mechanism makes python-fints open a dialog with the
+    saved system ID; otherwise a restored session opens none and returns nothing.
+    """
+    client.set_tan_mechanism(None)
+    client.allowed_security_functions = []
+    client.fetch_tan_mechanisms()
+    return client.get_tan_mechanisms()
 
 
 def _print_mechanisms(

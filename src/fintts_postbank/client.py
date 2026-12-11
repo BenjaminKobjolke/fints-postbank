@@ -56,6 +56,18 @@ def lock_shared_login(account: AccountConfig | None, error: Exception) -> None:
     write_shared_login_lock(name, f"FinTS: {error}", env_path)
 
 
+def check_shared_login_lock(account: AccountConfig | None) -> None:
+    """Raise RuntimeError if the shared login lock exists: no login may be tried then."""
+    env_path = account.env_path if account is not None else None
+    lock = read_shared_login_lock(env_path)
+    if lock is not None:
+        raise RuntimeError(
+            f"Postbank login is locked since {lock['time'] or '?'} "
+            f"(account {lock['account'] or '?'}): {lock['reason'] or 'no reason'}. "
+            f"Log in manually, then delete {shared_login_lock_path(env_path)}"
+        )
+
+
 def create_client(
     io: IOAdapter | None = None,
     account: AccountConfig | None = None,
@@ -125,14 +137,7 @@ def create_and_bootstrap_client(
         Configured FinTS client with TAN mechanisms ready.
     """
     account_name = account.name if account is not None else None
-    env_path = account.env_path if account is not None else None
-    lock = read_shared_login_lock(env_path)
-    if lock is not None:
-        raise RuntimeError(
-            f"Postbank login is locked since {lock['time'] or '?'} "
-            f"(account {lock['account'] or '?'}): {lock['reason'] or 'no reason'}. "
-            f"Log in manually, then delete {shared_login_lock_path(env_path)}"
-        )
+    check_shared_login_lock(account)
 
     had_saved_state = load_client_state(account_name) is not None
     logger.info(

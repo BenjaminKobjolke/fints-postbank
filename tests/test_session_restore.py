@@ -50,3 +50,39 @@ def test_missing_media_list_is_a_clear_error():
 
     with pytest.raises(RuntimeError, match="no TAN media list"):
         tan._try_use_saved_preferences(client, settings, mechanisms)
+
+
+def test_list_tan_fetch_clears_mechanism_and_raises():
+    """list-tan must open a dialog on a restored session and not hide a refused login."""
+    from fintts_postbank.list_tan_mode import _fetch_mechanisms
+
+    client = MagicMock()
+    client.get_tan_mechanisms.return_value = {"920": MagicMock()}
+    assert "920" in _fetch_mechanisms(client)
+    names = [call[0] for call in client.method_calls]
+    assert names.index("set_tan_mechanism") < names.index("fetch_tan_mechanisms")
+    client.set_tan_mechanism.assert_called_once_with(None)
+
+    client.fetch_tan_mechanisms.side_effect = ValueError("Could not fetch TAN mechanisms")
+    with pytest.raises(ValueError):
+        _fetch_mechanisms(client)
+
+
+def test_list_tan_refused_login_writes_lock(monkeypatch):
+    """A refused login in list-tan must write the shared lock, like the normal login."""
+    from fintts_postbank import list_tan_mode
+    from fintts_postbank import main as main_mod
+
+    client = MagicMock()
+    client.fetch_tan_mechanisms.side_effect = ValueError(
+        "Could not fetch TAN mechanisms (bank: 9040 Anmeldung fehlgeschlagen)"
+    )
+    lock = MagicMock()
+    monkeypatch.setattr(main_mod, "_discover_and_select_account", lambda name: None)
+    monkeypatch.setattr(list_tan_mode, "check_shared_login_lock", lambda account: None)
+    monkeypatch.setattr(list_tan_mode, "get_settings", MagicMock())
+    monkeypatch.setattr(list_tan_mode, "create_client", lambda account: client)
+    monkeypatch.setattr(list_tan_mode, "lock_shared_login", lock)
+
+    assert list_tan_mode.run_list_tan_mode() == 1
+    lock.assert_called_once()
