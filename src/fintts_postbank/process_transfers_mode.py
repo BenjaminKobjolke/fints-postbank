@@ -18,10 +18,8 @@ from fintts_postbank.api_transfer import process_pending_transfers
 from fintts_postbank.client import create_and_bootstrap_client
 from fintts_postbank.config import (
     IBAN,
-    discover_accounts,
     get_bot_mode,
     save_client_state,
-    select_account,
 )
 from fintts_postbank.io import (
     IOAdapter,
@@ -326,29 +324,12 @@ def run_process_transfers_mode(account_name: str | None = None) -> int:
     print("Process Transfers Mode")
     print("=" * 40)
 
-    account: AccountConfig | None = None
-    accounts = discover_accounts()
-    if accounts:
-        if len(accounts) > 1 and account_name is None:
-            non_default = [a for a in accounts if a.name != "default"]
-            if non_default:
-                print(
-                    "Multiple accounts found. Use --account <name> to specify which one."
-                )
-                print("Available accounts:")
-                for a in accounts:
-                    print(f"  - {a.name}")
-                return 1
+    # Lazy import to avoid circular import with main
+    from fintts_postbank.main import _discover_and_select_account
 
-        if (
-            len(accounts) == 1
-            and accounts[0].name == "default"
-            and account_name is None
-        ):
-            account = None
-        else:
-            account = select_account(accounts, account_name)
-            print(f"Using account: {account.name}")
+    account = _discover_and_select_account(account_name)
+    if account is not None:
+        print(f"Using account: {account.name}")
 
     env_path = account.env_path if account is not None else None
 
