@@ -53,6 +53,7 @@ class XmppSettings:
     allowed_jids: frozenset[str] | None = None
     resource: str = "fints-bot"
     connect_timeout: int = 30
+    verify_cert: bool = True
 
 
 @dataclass(frozen=True)
@@ -257,6 +258,10 @@ def get_xmpp_settings(env_path: Path | None = None) -> XmppSettings:
     except ValueError:
         connect_timeout = 30
 
+    # Only an explicit "false" disables verification, so typos stay secure
+    verify_cert_str = _get_value("XMPP_VERIFY_CERT", env_values, "true") or "true"
+    verify_cert = verify_cert_str.strip().lower() != "false"
+
     return XmppSettings(
         jid=jid,
         password=password,
@@ -264,6 +269,7 @@ def get_xmpp_settings(env_path: Path | None = None) -> XmppSettings:
         allowed_jids=allowed_jids,
         resource=resource,
         connect_timeout=connect_timeout,
+        verify_cert=verify_cert,
     )
 
 

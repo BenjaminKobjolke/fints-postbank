@@ -73,6 +73,7 @@ async def _run_xmpp_test_async(xmpp_settings: Any) -> int:
         password=xmpp_settings.password,
         resource=xmpp_settings.resource,
         default_receiver=xmpp_settings.default_receiver,
+        verify_cert=xmpp_settings.verify_cert,
     )
 
     bot = XmppBot.get_instance()

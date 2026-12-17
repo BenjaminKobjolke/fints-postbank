@@ -255,6 +255,7 @@ async def run_xmpp_mode_async(
         password=settings.password,
         resource=settings.resource,
         default_receiver=settings.default_receiver or "",
+        verify_cert=settings.verify_cert,
     )
 
     # Initialize bot

@@ -1,12 +1,13 @@
 """Tests for configuration module."""
 
 import os
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from fintts_postbank.config import BLZ, HBCI_URL, IBAN, PRODUCT_ID
-from fintts_postbank.config.settings import Settings, get_settings
+from fintts_postbank.config.settings import Settings, get_settings, get_xmpp_settings
 
 
 class TestConstants:
@@ -65,3 +66,20 @@ class TestSettings:
             settings = get_settings()
             assert settings.username == "testuser"
             assert settings.password == "testpass"
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("", True),
+        ("XMPP_VERIFY_CERT=true", True),
+        ("XMPP_VERIFY_CERT=flase", True),
+        ("XMPP_VERIFY_CERT=False", False),
+    ],
+)
+def test_xmpp_verify_cert(tmp_path: Path, line: str, expected: bool) -> None:
+    """Certificate verification is only off when explicitly disabled."""
+    env_file = tmp_path / ".env"
+    env_file.write_text(line, encoding="utf-8")
+    with patch.dict(os.environ, {}, clear=True):
+        assert get_xmpp_settings(env_file).verify_cert is expected

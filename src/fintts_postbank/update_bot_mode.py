@@ -533,6 +533,7 @@ async def _run_xmpp_update_bot_async(
         password=xmpp_settings.password,
         resource=xmpp_settings.resource,
         default_receiver=xmpp_settings.default_receiver,
+        verify_cert=xmpp_settings.verify_cert,
     )
 
     bot = XmppBot.get_instance()

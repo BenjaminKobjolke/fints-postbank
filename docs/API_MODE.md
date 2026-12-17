@@ -51,6 +51,8 @@ flag or `BOT_MODE=xmpp` if you prefer XMPP.
 - `XMPP_JID`, `XMPP_PASSWORD`
 - `XMPP_DEFAULT_RECEIVER` — receives status messages and TAN prompts
 - `XMPP_RESOURCE` (optional)
+- `XMPP_VERIFY_CERT` (optional, default `true`) — `false` accepts any server
+  certificate, including expired ones. Insecure: TANs and the XMPP login can be intercepted.
 
 ### FinTS
 

@@ -151,6 +151,7 @@ XMPP_DEFAULT_RECEIVER=user@xmpp.example.com   # Required for --update-api
 XMPP_ALLOWED_JIDS=user1@example.com,user2@example.com  # Optional whitelist
 XMPP_RESOURCE=fints-bot                       # Optional, default: fints-bot
 XMPP_CONNECT_TIMEOUT=30                       # Optional, default: 30
+XMPP_VERIFY_CERT=true                         # Optional, default: true; false accepts any certificate (insecure)
 ```
 
 Run: `fints-postbank --xmpp` or just `fints-postbank` with `BOT_MODE=xmpp`
